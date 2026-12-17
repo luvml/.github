@@ -1,209 +1,187 @@
 # luvml
 
-**Type-safe, fluent, composable Java DSL for HTML, CSS, and Vue.js templates.**
+**Pages, stylesheets, windows, documents and now machine code, written as typed Java lists instead of templates and strings.**
 
-Java code that mirrors the HTML/CSS it produces — with compile-time safety, IDE refactoring, and zero template syntax errors.
+Nested Java calls that read like the thing they produce. The compiler checks the names and the nesting, the IDE renames and finds them, and loops, conditions and components are ordinary Java.
 
 ```java
 var page = html(
-    head(title("My App"), style(appStyles())),
+    head(title("My App"), style(Styles.sheet())),
     body(
-        div(id("app"), class_(container),     //attributes here
-            h1("Welcome"),                    //node start
-            p("Type-safe HTML in Java.")
-        )
-    )
-);
+        div(id("app"), class_(container),      // attributes first
+            h1("Welcome"),                     // then children
+            p("Type-safe HTML in ", strong("Java"), "."))));
+
+HtmlRenderer.asString(page);
 ```
-
-## Libraries
-
-| Library | Purpose | Maven |
-|---------|---------|-------|
-| **[luvml](https://github.com/luvml/luvml)** | HTML/XHTML generation | `io.github.luvml:luvml:2.1` |
-| **[luvs](https://github.com/luvml/luvs)** | CSS generation (394 properties) | `io.github.luvml:luvs:2.0` |
-| **[luvue](https://github.com/luvml/luvue)** | Vue.js directive integration | `io.github.luvml:luvue:2.0` |
-| **[luvml-jsoup](https://github.com/luvml/luvml-jsoup)** | Parse arbitrary HTML (JSoup) into luvml's typed DSL | `io.github.luvml:luvml-jsoup:2.0` |
-| **[luvdocx](https://github.com/luvml/luvdocx)** | DOCX generation, via docx4j | `io.github.luvml:luvdocx:1.0` |
-| **[luvjfx](https://github.com/luvml/luvjfx)** | JavaFX construction DSL | `io.github.luvml:luvjfx:1.0` |
-
-Adopt incrementally — start with luvml, add the others when you need them. `luvx-base` and `luvx-char_sequence` are the shared foundation these all build on (pulled in transitively); `gen` and `luvjfx-gen` are the code generators used to maintain luvml/luvjfx themselves, not runtime dependencies.
-
-**Requires:** JDK 21+
-
-## Quick Start
 
 ```xml
 <dependency>
     <groupId>io.github.luvml</groupId>
     <artifactId>luvml</artifactId>
-    <version>2.1</version>
+    <version>2.7</version>
+</dependency>
+<dependency>
+    <groupId>io.github.luvml</groupId>
+    <artifactId>luvs</artifactId>
+    <version>2.6</version>
 </dependency>
 ```
 
+Start with the [luvml tutorial](https://github.com/luvml/luvml/blob/main/luvml_tutorial.md), and add the others when you need them. Released libraries are on Maven Central under `io.github.luvml`, and need JDK 21 or later unless their README says otherwise.
+
+## One idea, several languages
+
+**HTML** with [luvml](https://github.com/luvml/luvml). A component is a method:
+
 ```java
-import static luvml.E.*;
-import static luvml.A.*;
-
-var page = html(
-    head(meta(charset("UTF-8")), title("Hello")),
-    body(
-        div(id("app"),
-            h1("Hello World"),
-            p("Built with luvml.")
-        )
-    )
-);
-
-System.out.println(XHtmlStringRenderer.asFormatted(page, "  "));
+static Frag_I<?> userList(List<String> names) {
+    return ul(class_("users"), frags(names.stream().map(name -> li(name))));
+}
 ```
 
-## Why?
+**CSS** with [luvs](https://github.com/luvml/luvs). Class names are enum constants, so a misspelled one does not compile and a renamed one changes everywhere:
 
-**CSS class names are enum constants:**
 ```java
-enum Styles implements CssClass { container, card, btn; }
+enum Styles implements CssClass {
+    container, card_title;
 
-// Rename with IDE → every usage updates
-// Misspell → compiler error
-// Find all references → works
-div(class_(container, card), text("Type-safe"))
+    static CssRules sheet() {
+        return rules(
+            container.____(max_width(px(600)), margin(rem(2), AUTO)),
+            container.hover().____(box_shadow(ZERO, px(2), px(8), rgba(0, 0, 0, 0.1))),
+            card_title.____(color("#1e40af"), font_weight(BOLD)));       // .card-title { ... }
+    }
+}
 ```
 
-**CSS lives with your components:**
+**The browser** with [luvtea](https://github.com/luvml/luvtea). The same view, compiled to JavaScript by TeaVM, with Java listeners. Change a field, and the page follows:
+
+```java
+class Counter {
+    int count;
+    Frag_I<?> view() {
+        return div(p("Count: " + count), button(onclick(() -> count++), "+"));
+    }
+}
+
+App.mount(document.getElementById("app"), new Counter()::view);
+```
+
+**Vue.js templates** with [luvue](https://github.com/luvml/luvue), when Vue runs the page:
+
+```java
+ul(li(vFor("todo in todos"), v$key("todo.id"), vClick("toggle(todo)"), "{{ todo.text }}"))
+```
+
+**Existing HTML** with [luvml-jsoup](https://github.com/luvml/luvml-jsoup): jsoup parses it, and your own elements come out as Java types:
+
+```java
+var converter = semanticElementConverter(def(ProductCard_E.class, ProductCard_E::new));
+for (var card : converter.filter(Jsoup.parse(html), ProductCard_E.class)) System.out.println(card.sku());
+```
+
+**Word documents** with [luvdocx](https://github.com/luvml/luvdocx), over docx4j:
+
+```java
+addTo(doc, w_p(w_r(w_rPr(w_b(), w_color("1E40AF")), "Total: "), "900"));
+```
+
+**JavaFX** with [luvjfx](https://github.com/luvml/luvjfx), generated from the JavaFX API itself:
+
+```java
+var form = vbox().spacing(8).padding(16).nodes(
+    label("Name"),
+    textField().promptText("Your name"),
+    button("Book").defaultButton(true).disable(formInvalid));
+```
+
+**Machine code** with luvasm, new and experimental. x86-64 instructions as a typed Java list: the Java compiler checks the grammar, a verifier refuses any memory access it cannot prove to stay inside its buffer, and the result is called like any Java object, inside the JVM or in a native program:
+
+```java
+var add = jit.link(fn(int64(), int64(), retI64, (x, y) -> code(
+    block(mov(RAX, x), add(RAX, y)).ret())));
+
+add.call(40L, 2L);   // 42
+```
+
+Needs JDK 25 and nothing else. The repository is not public yet, and it is not on Maven Central.
+
+## CSS that lives with its component
+
+Markup, class names and styles of one component can sit in one file, checked together:
+
 ```java
 enum Card implements CssClass {
     card, card_header, card_body;
 
-    public static Frag_I<?> card(String title, Frag_I<?>... content) {
+    static Frag_I<?> card(String title, Frag_I<?>... content) {
         return div(class_(card),
-            div(class_(card_header), text(title)),
-            div(class_(card_body), frags(content))
-        );
+            div(class_(card_header), title),
+            div(class_(card_body), frags(content)));
     }
-
-    public static CssRules styles() {
-        return rules(
-            card.____(  /*typically write similar to css  */
-                background(WHITE),
-                border_radius(px(8)),
-                box_shadow(ZERO, px(2),px(8), rgba(0, 0, 0, 0.1))
-            ),
-            card_header.____(
-                padding(rem(1)),
-                font_weight(BOLD)
-            ),
-            card_body.____(padding(rem(1))) /*smaller styles in same line*/
-        );
-    }
-}
-```
-
-**Vue.js without leaving Java:**
-```java
-import static luvue.VA.*;
-
-ul(
-    li(vFor("todo in todos"), v$key("todo.id"),
-        v$class("{ done: todo.completed }"),
-        input(typeCheckbox(), vModel("todo.completed")),
-        E.span(vText("todo.text"))
-    )
-)
-```
-
-## Complete Example
-
-```java
-import static luvml.E.*;
-import static luvml.A.*;
-import static luvml.T.text;
-import static luvs.P.*;
-import static luvs.V.*;
-import static luvs.HtmlTag.*;
-import static luvs.CssRules.*;
-
-public class TodoApp {
-    enum Cls implements CssClass { app, todo_list, todo_item, completed, add_btn; }
-    enum Theme implements CssVariable { bg_color, text_color, accent; }
 
     static CssRules styles() {
         return rules(
-            $root.____(bg_color.def("#f5f5f5"), text_color.def("#333"), accent.def("#4a90d9")),
-            $all.____(margin(ZERO), padding(ZERO), box_sizing(BORDER_BOX)),
-            body.____(
-                font_family("system-ui", "sans-serif"),
-                background_color(bg_color.ref()),
-                color(text_color.ref())
-            ),
-            app.____(max_width(px(600)), margin(rem(2), AUTO)),
-            todo_list.____(display(FLEX), flex_direction(COLUMN), gap(rem(0.5))),
-            todo_item.____(
-                display(FLEX), align_items(AI_CENTER), padding(rem(1)),
-                background(WHITE), border_radius(px(8)),
-                box_shadow(ZERO, px(1), px(3), rgba(0, 0, 0, 0.1)),
-                transition(TRANSFORM, s(0.2))
-            ),
-            todo_item.hover().____(transform(translateY(px(-2)))),
-            completed.____(P.opacity(0.6), text_decoration("line-through")),
-            add_btn.____(
-                background(accent.ref()), color(WHITE), border("none"),
-                padding(rem(0.75), rem(1.5)), border_radius(px(8)),
-                cursor(POINTER), transition(BACKGROUND, s(0.3))
-            ),
-            add_btn.hover().____(P.opacity(0.9)),
-            add_btn.disabled().____(P.opacity(0.5), cursor(NOT_ALLOWED))
-        );
-    }
-
-    public static void main(String[] args) {
-        var page = html(
-            head(title("Todo App"), style(styles())),
-            body(div(class_(app),
-                h1("My Todos"),
-                div(class_(todo_list),
-                    div(class_(todo_item), text("Learn luvml")),
-                    div(class_(todo_item, completed), text("Set up project"))
-                ),
-                luvml.E.button(class_(add_btn), text("Add Todo"))
-            ))
-        );
-        System.out.println("<!DOCTYPE html>\n" + XHtmlStringRenderer.asFormatted(page, "  "));
+            card.____(
+                background(WHITE),
+                border_radius(px(8)),
+                box_shadow(ZERO, px(2), px(8), rgba(0, 0, 0, 0.1))),
+            card_header.____(padding(rem(1)), font_weight(BOLD)),
+            card_body.____(padding(rem(1))));
     }
 }
 ```
 
-## CSS Features
+A whole page written this way: [luvs_example.md](https://github.com/luvml/luvs/blob/main/luvs_example.md).
 
-luvs covers 394 CSS properties including modern features:
+## Repositories
 
-```java
-// CSS variables as typed enums
-enum Colors implements CssVariable { primary, accent; }
-$root.____(primary.def("#007bff"), accent.def("#28a745"));
-color(primary.ref())  // → var(--primary)
+| Repository | What it is | State |
+|---|---|---|
+| **[luvml](https://github.com/luvml/luvml)** | HTML, XHTML and XML | 2.7, active |
+| **[luvs](https://github.com/luvml/luvs)** | CSS: every property, selectors, at-rules | 2.6, active; with luvml 2.7 |
+| **[luvtea](https://github.com/luvml/luvtea)** | luvml in the browser, through TeaVM | `luvtea-dom` 2.6, active |
+| **[luvtea-maven-plugin](https://github.com/luvml/luvtea-maven-plugin)** | `mvn luvtea:dev`: edit, save, the browser reloads | 2.6, active |
+| **[luvue](https://github.com/luvml/luvue)** | Vue.js directives for luvml | 2.0, stable; declare luvml 2.7 with it |
+| **[luvml-jsoup](https://github.com/luvml/luvml-jsoup)** | Parsed HTML as a typed luvml tree | 2.0, stable; declare luvml 2.7 with it |
+| **[luvdocx](https://github.com/luvml/luvdocx)** | Word documents, over docx4j | 1.0, paragraphs and text; no tables yet |
+| **[luvjfx](https://github.com/luvml/luvjfx)** | JavaFX scene graphs and bindings | 1.0, for JavaFX 25 (JDK 23+) |
+| **[luvjfx-reactive](https://github.com/luvml/luvjfx-reactive)** | Validated, dependent form values for luvjfx | not released |
+| **luvasm** | x86-64 machine code, checked by javac and a memory-safety verifier | experimental, not public yet |
+| **[luvx-base](https://github.com/luvml/luvx-base)** | The fragment types luvml is built on, for a DSL or renderer of your own | 2.7, active |
+| **[luvx-char_sequence](https://github.com/luvml/luvx-char_sequence)** | Enum constants that are text | 2.5 |
+| **[gen](https://github.com/luvml/gen)** | Generates luvml's element and attribute functions | a maintainer's tool |
+| **[luvjfx-gen](https://github.com/luvml/luvjfx-gen)** | Generates luvjfx from the JavaFX API | a maintainer's tool |
+| **[examples](https://github.com/luvml/examples)** | Small programs with luvml and luvs | source to read |
+| **[luvx-examples](https://github.com/luvml/luvx-examples)** | A miniature DSL built on luvx-base | source to read, dated |
 
-// Fluent selectors
-nav.descendant(a.hover()).____(...)           // nav a:hover { ... }
-btn.and(active).____(...)                     // .btn.active { ... }
-video_chip.child(input.typeCheckbox()).____(...)  // .video_chip > input[type="checkbox"] { ... }
+`luvml_1_1` and `luvml_1_3` are the archived 1.x line.
 
-// Media queries
-media(prefersColorScheme(DARK),
-    $root.____(primary.def("#90caf9"))
-);
+## How they depend on one another
 
-// Container queries, cascade layers, @supports, @font-face
-// Keyframes, transitions, transforms, filters
-// Calc expressions, color-mix, logical properties, subgrid
+```
+luvx-char_sequence
+├── luvs
+└── luvx-base
+    ├── luvml
+    │   ├── luvtea          + TeaVM     (luvtea-maven-plugin: its dev loop)
+    │   ├── luvue           + Vue.js, in the page
+    │   └── luvml-jsoup     + jsoup
+    └── luvdocx             + docx4j
+
+luvjfx                      + JavaFX
+└── luvjfx-reactive         + int4 FX
+
+luvasm                      nothing but the JDK
 ```
 
-## Documentation
+Maven brings along what a library stands on. luvml and luvs need nothing from outside this organisation.
 
-- [luvml tutorial](https://github.com/luvml/luvml/blob/main/luvml_tutorial.md) — HTML generation
-- [luvs tutorial](https://github.com/luvml/luvs/blob/main/luvs_tutorial.md) — CSS generation
-- [luvue README](https://github.com/luvml/luvue#readme) — Vue.js integration
+## For coding agents
+
+The API is meant to be written by guess. [ai-expectations.md](https://github.com/luvml/luvml/blob/main/ai-expectations.md) lists the places where a guess still goes wrong, and the two tutorials ([luvml](https://github.com/luvml/luvml/blob/main/luvml_tutorial.md), [luvs](https://github.com/luvml/luvs/blob/main/luvs_tutorial.md)) are short enough to read whole. How often a small model gets it right is measured, in the `ai-bias/` folder of both repositories.
 
 ## License
 
-Apache License 2.0 — see [LICENSE](LICENSE). Each repository under this org carries its own copy.
+Apache License 2.0 — see [LICENSE](https://github.com/luvml/.github/blob/main/LICENSE). Each repository listed above carries its own copy.

@@ -1,6 +1,6 @@
 # luvml
 
-**Pages, stylesheets, windows, documents and now machine code, written as typed Java lists instead of templates and strings.**
+**Pages, stylesheets, windows and documents, written as typed Java lists instead of templates and strings.**
 
 Nested Java calls that read like the thing they produce. The compiler checks the names and the nesting, the IDE renames and finds them, and loops, conditions and components are ordinary Java.
 
@@ -96,17 +96,6 @@ var form = vbox().spacing(8).padding(16).nodes(
     button("Book").defaultButton(true).disable(formInvalid));
 ```
 
-**Machine code** with luvasm, new and experimental. x86-64 instructions as a typed Java list: the Java compiler checks the grammar, a verifier refuses any memory access it cannot prove to stay inside its buffer, and the result is called like any Java object, inside the JVM or in a native program:
-
-```java
-var add = jit.link(fn(int64(), int64(), retI64, (x, y) -> code(
-    block(mov(RAX, x), add(RAX, y)).ret())));
-
-add.call(40L, 2L);   // 42
-```
-
-Needs JDK 25 and nothing else. The repository is not public yet, and it is not on Maven Central.
-
 ## CSS that lives with its component
 
 Markup, class names and styles of one component can sit in one file, checked together:
@@ -148,7 +137,6 @@ A whole page written this way: [luvs_example.md](https://github.com/luvml/luvs/b
 | **[luvdocx](https://github.com/luvml/luvdocx)** | Word documents, over docx4j | 1.0, paragraphs and text; no tables yet |
 | **[luvjfx](https://github.com/luvml/luvjfx)** | JavaFX scene graphs and bindings | 1.0, for JavaFX 25 (JDK 23+) |
 | **[luvjfx-reactive](https://github.com/luvml/luvjfx-reactive)** | Validated, dependent form values for luvjfx | not released |
-| **luvasm** | x86-64 machine code, checked by javac and a memory-safety verifier | experimental, not public yet |
 | **[luvx-base](https://github.com/luvml/luvx-base)** | The fragment types luvml is built on, for a DSL or renderer of your own | 2.7, active |
 | **[luvx-char_sequence](https://github.com/luvml/luvx-char_sequence)** | Enum constants that are text | 2.5 |
 | **[gen](https://github.com/luvml/gen)** | Generates luvml's element and attribute functions | a maintainer's tool |
@@ -172,8 +160,6 @@ luvx-char_sequence
 
 luvjfx                      + JavaFX
 └── luvjfx-reactive         + int4 FX
-
-luvasm                      nothing but the JDK
 ```
 
 Maven brings along what a library stands on. luvml and luvs need nothing from outside this organisation.

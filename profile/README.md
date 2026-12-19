@@ -146,6 +146,8 @@ A whole page written this way: [luvs_example.md](https://github.com/luvml/luvs/b
 
 `luvml_1_1` and `luvml_1_3` are the archived 1.x line.
 
+Machine code as a typed Java list has its own home: [j2asm](https://github.com/j2native/j2asm), in [j2native](https://github.com/j2native).
+
 ## How they depend on one another
 
 ```
